@@ -228,21 +228,15 @@
       <div class="footer">RHNET.ID • QR AUTO LOGIN</div>
     </div>
 
-    <script>
+        <script>
       (function () {
-        // Ambil DNS Hotspot dari parameter URL atau isi default DNS MikroTik Anda
         var params = new URLSearchParams(window.location.search);
         var hotspotDns = params.get("dns") || "rhnet.id";
 
         var backBtn = document.getElementById("btnBackHotspot");
-        if (backBtn) {
-          backBtn.href = "http://" + hotspotDns + "/login";
-        }
+        if (backBtn) backBtn.href = "http://" + hotspotDns + "/login";
 
         var statusBox = document.getElementById("statusBox");
-        var html5QrCode = new Html5Qrcode("reader");
-        var cameras = [];
-        var currentCamIndex = 0;
         var isRedirecting = false;
 
         function setStatus(msg, type) {
@@ -250,89 +244,78 @@
           statusBox.className = "status-pill" + (type ? " " + type : "");
         }
 
+        if (typeof Html5Qrcode === "undefined") {
+          setStatus("Gagal memuat library QR. Pastikan *unpkg.com* sudah masuk Walled Garden MikroTik.", "error");
+          return;
+        }
+
+        var html5QrCode = new Html5Qrcode("reader");
+
         function onScanSuccess(decodedText) {
           if (isRedirecting) return;
           isRedirecting = true;
 
-          var code = (decodedText || "").trim();
-          setStatus("QR Terbaca! Menghubungkan ke internet...", "success");
-
-          // Hentikan kamera sebelum redirect
+          var text = (decodedText || "").trim();
+          setStatus("QR Terbaca! Menghubungkan...", "success");
           html5QrCode.stop().catch(function () {});
 
-          // 1. Jika QR sudah berupa link login lengkap (misal dari Mikhmon: http://dns/login?username=...)
-          if (/^https?:\/\//i.test(code)) {
-            window.location.href = code;
+          if (/^https?:\/\//i.test(text)) {
+            window.location.href = text;
             return;
           }
 
-          // 2. Jika QR berisi kode voucher teks biasa
-          var targetUrl =
+          window.location.href =
             "http://" +
             hotspotDns +
             "/login?username=" +
-            encodeURIComponent(code) +
+            encodeURIComponent(text) +
             "&password=" +
-            encodeURIComponent(code);
-
-          window.location.href = targetUrl;
+            encodeURIComponent(text);
         }
 
-        function startCamera(cameraId) {
-          setStatus("Arahkan kamera ke kotak QR voucher...", "");
+        // Langsung panggil kamera belakang tanpa getCameras() agar tidak terblokir di HP
+        function startBackCamera() {
+          setStatus("Membuka kamera belakang...", "");
           html5QrCode
             .start(
-              cameraId,
-              {
-                fps: 12,
-                qrbox: { width: 220, height: 220 },
-                aspectRatio: 1.0,
-              },
+              { facingMode: "environment" },
+              { fps: 12, qrbox: { width: 220, height: 220 } },
               onScanSuccess,
               function () {}
             )
+            .then(function () {
+              setStatus("Arahkan kamera ke kotak QR voucher...", "");
+            })
             .catch(function (err) {
               setStatus(
-                "Gagal membuka kamera. Pastikan izin kamera diizinkan dan dibuka lewat HTTPS (GitHub Pages).",
+                "Kamera diblokir browser mini. Buka link ini lewat Google Chrome / Safari dan izinkan kamera.",
                 "error"
               );
             });
         }
 
-        Html5Qrcode.getCameras()
-          .then(function (devices) {
-            if (devices && devices.length > 0) {
-              cameras = devices;
-              // Prioritaskan kamera belakang (back/environment) jika tersedia
-              var backIdx = devices.findIndex(function (d) {
-                return /back|rear|environment/i.test(d.label);
-              });
-              currentCamIndex = backIdx !== -1 ? backIdx : devices.length - 1;
-              startCamera(cameras[currentCamIndex].id);
-            } else {
-              setStatus("Kamera tidak ditemukan pada perangkat ini.", "error");
-            }
-          })
-          .catch(function () {
-            setStatus(
-              "Akses kamera ditolak. Izinkan kamera pada pengaturan browser Anda.",
-              "error"
-            );
-          });
+        startBackCamera();
 
-        document.getElementById("btnSwitchCam").addEventListener("click", function () {
-          if (cameras.length < 2) {
-            setStatus("Hanya 1 kamera yang terdeteksi di perangkat ini.", "");
-            return;
-          }
-          html5QrCode
-            .stop()
-            .then(function () {
-              currentCamIndex = (currentCamIndex + 1) % cameras.length;
-              startCamera(cameras[currentCamIndex].id);
-            })
-            .catch(function () {});
-        });
+        var switchBtn = document.getElementById("btnSwitchCam");
+        var usingFront = false;
+        if (switchBtn) {
+          switchBtn.addEventListener("click", function () {
+            html5QrCode
+              .stop()
+              .then(function () {
+                usingFront = !usingFront;
+                return html5QrCode.start(
+                  { facingMode: usingFront ? "user" : "environment" },
+                  { fps: 12, qrbox: { width: 220, height: 220 } },
+                  onScanSuccess,
+                  function () {}
+                );
+              })
+              .catch(function () {
+                startBackCamera();
+              });
+          });
+        }
       })();
     </script>
   </body>
