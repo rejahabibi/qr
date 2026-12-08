@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Scan QR Voucher - RHNET.ID</title>
+    <!-- Library Scanner QR Ringan & Cepat (html5-qrcode) -->
+    <script src="https://unpkg.com"></script>
+    <style>
+      :root {
+        --primary: #2563eb;
+        --primary-dim: #1d4ed8;
+        --secondary: #06b6d4;
+        --success: #10b981;
+        --danger: #ef4444;
+        --bg: #070a12;
+        --card: rgba(21, 30, 40, 0.85);
+        --border: rgba(255, 255, 255, 0.12);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --faint: #64748b;
+      }
+
+      * {
+        box-sizing: border-box;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background-color: var(--bg);
+        background-image:
+          radial-gradient(circle at 20% 15%, rgba(37, 99, 235, 0.25) 0%, transparent 45%),
+          radial-gradient(circle at 80% 85%, rgba(6, 182, 212, 0.18) 0%, transparent 45%),
+          linear-gradient(180deg, #070a12 0%, #0f172a 100%);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+
+      .app {
+        width: 100%;
+        max-width: 420px;
+      }
+
+      .card {
+        background: var(--card);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 18px;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        text-align: center;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-align: left;
+        margin-bottom: 16px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .logo-box {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+      }
+
+      .logo-box svg {
+        width: 22px;
+        height: 22px;
+        stroke: #fff;
+        stroke-width: 2;
+        fill: none;
+      }
+
+      .header-title {
+        font-size: 14.5px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+      }
+
+      .header-sub {
+        font-size: 11.5px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .scanner-wrap {
+        position: relative;
+        width: 100%;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #0b0f14;
+        border: 1px solid var(--border);
+        min-height: 260px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #reader {
+        width: 100%;
+      }
+
+      #reader video {
+        border-radius: 12px;
+        object-fit: cover;
+      }
+
+      .status-pill {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 11px;
+        background: rgba(148, 163, 184, 0.06);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .status-pill.success {
+        background: rgba(16, 185, 129, 0.12);
+        border-color: rgba(16, 185, 129, 0.28);
+        color: var(--success);
+        font-weight: 700;
+      }
+
+      .status-pill.error {
+        background: rgba(239, 68, 68, 0.12);
+        border-color: rgba(239, 68, 68, 0.28);
+        color: #f87171;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+        margin-top: 14px;
+      }
+
+      .btn {
+        padding: 12px;
+        border-radius: 11px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-decoration: none;
+        transition: background 0.15s, transform 0.1s;
+      }
+
+      .btn:active {
+        transform: scale(0.97);
+      }
+
+      .btn-primary {
+        background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dim) 100%);
+        border-color: var(--primary);
+        color: #fff;
+        box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+      }
+
+      .footer {
+        text-align: center;
+        font-size: 10.5px;
+        color: var(--faint);
+        margin-top: 14px;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="card">
+        <div class="header">
+          <div class="logo-box">
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3h-3z" />
+            </svg>
+          </div>
+          <div>
+            <div class="header-title">SCAN QR VOUCHER</div>
+            <div class="header-sub">Arahkan kamera ke kode QR pada voucher</div>
+          </div>
+        </div>
+
+        <div class="scanner-wrap">
+          <div id="reader"></div>
+        </div>
+
+        <div id="statusBox" class="status-pill">
+          Meminta izin akses kamera...
+        </div>
+
+        <div class="actions">
+          <button type="button" id="btnSwitchCam" class="btn">
+            Ganti Kamera
+          </button>
+          <a href="#" id="btnBackHotspot" class="btn btn-primary">
+            Kembali Login
+          </a>
+        </div>
+      </div>
+
+      <div class="footer">RHNET.ID • QR AUTO LOGIN</div>
+    </div>
+
+    <script>
+      (function () {
+        // Ambil DNS Hotspot dari parameter URL atau isi default DNS MikroTik Anda
+        var params = new URLSearchParams(window.location.search);
+        var hotspotDns = params.get("dns") || "rhnet.id";
+
+        var backBtn = document.getElementById("btnBackHotspot");
+        if (backBtn) {
+          backBtn.href = "http://" + hotspotDns + "/login";
+        }
+
+        var statusBox = document.getElementById("statusBox");
+        var html5QrCode = new Html5Qrcode("reader");
+        var cameras = [];
+        var currentCamIndex = 0;
+        var isRedirecting = false;
+
+        function setStatus(msg, type) {
+          statusBox.textContent = msg;
+          statusBox.className = "status-pill" + (type ? " " + type : "");
+        }
+
+        function onScanSuccess(decodedText) {
+          if (isRedirecting) return;
+          isRedirecting = true;
+
+          var code = (decodedText || "").trim();
+          setStatus("QR Terbaca! Menghubungkan ke internet...", "success");
+
+          // Hentikan kamera sebelum redirect
+          html5QrCode.stop().catch(function () {});
+
+          // 1. Jika QR sudah berupa link login lengkap (misal dari Mikhmon: http://dns/login?username=...)
+          if (/^https?:\/\//i.test(code)) {
+            window.location.href = code;
+            return;
+          }
+
+          // 2. Jika QR berisi kode voucher teks biasa
+          var targetUrl =
+            "http://" +
+            hotspotDns +
+            "/login?username=" +
+            encodeURIComponent(code) +
+            "&password=" +
+            encodeURIComponent(code);
+
+          window.location.href = targetUrl;
+        }
+
+        function startCamera(cameraId) {
+          setStatus("Arahkan kamera ke kotak QR voucher...", "");
+          html5QrCode
+            .start(
+              cameraId,
+              {
+                fps: 12,
+                qrbox: { width: 220, height: 220 },
+                aspectRatio: 1.0,
+              },
+              onScanSuccess,
+              function () {}
+            )
+            .catch(function (err) {
+              setStatus(
+                "Gagal membuka kamera. Pastikan izin kamera diizinkan dan dibuka lewat HTTPS (GitHub Pages).",
+                "error"
+              );
+            });
+        }
+
+        Html5Qrcode.getCameras()
+          .then(function (devices) {
+            if (devices && devices.length > 0) {
+              cameras = devices;
+              // Prioritaskan kamera belakang (back/environment) jika tersedia
+              var backIdx = devices.findIndex(function (d) {
+                return /back|rear|environment/i.test(d.label);
+              });
+              currentCamIndex = backIdx !== -1 ? backIdx : devices.length - 1;
+              startCamera(cameras[currentCamIndex].id);
+            } else {
+              setStatus("Kamera tidak ditemukan pada perangkat ini.", "error");
+            }
+          })
+          .catch(function () {
+            setStatus(
+              "Akses kamera ditolak. Izinkan kamera pada pengaturan browser Anda.",
+              "error"
+            );
+          });
+
+        document.getElementById("btnSwitchCam").addEventListener("click", function () {
+          if (cameras.length < 2) {
+            setStatus("Hanya 1 kamera yang terdeteksi di perangkat ini.", "");
+            return;
+          }
+          html5QrCode
+            .stop()
+            .then(function () {
+              currentCamIndex = (currentCamIndex + 1) % cameras.length;
+              startCamera(cameras[currentCamIndex].id);
+            })
+            .catch(function () {});
+        });
+      })();
+    </script>
+  </body>
+</html>
